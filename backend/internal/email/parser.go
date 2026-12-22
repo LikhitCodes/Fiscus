@@ -90,7 +90,7 @@ func HtmlToText(htmlBody string) (string, error) {
 }
 
 // from the entire string just extract the essential 7 points
-func extractDetails(emailBody string) (string, error) {
+func ExtractDetails(emailBody string) (string, error) {
 	start := strings.Index(emailBody, "1. ")
 	end := strings.Index(emailBody, "If you have not initiated this transaction")
 	if start == -1 || end == -1 || start >= end {
@@ -123,7 +123,7 @@ func ParseUnionBankEmail(r io.Reader) (Transaction, error) {
 		return Transaction{}, fmt.Errorf("converting HTML to text: %w", err)
 	}
 
-	mainData, err := extractDetails(textualData)
+	mainData, err := ExtractDetails(textualData)
 	if err != nil {
 		return Transaction{}, fmt.Errorf("extracting transaction details: %w", err)
 	}
