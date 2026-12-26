@@ -58,6 +58,11 @@ func main() {
 		googleAuth.GoogleCallbackHandler,
 	)
 
+	http.HandleFunc(
+		"GET /auth/logout",
+		googleAuth.LogoutHandler,
+	)
+
 	http.Handle(
 		"/api/profile",
 		googleAuth.AuthMiddleware(http.HandlerFunc(googleAuth.ProfileHandler)),
