@@ -41,6 +41,7 @@ func main() {
 		os.Getenv("GOOGLE_CLIENT_ID"),
 		os.Getenv("GOOGLE_CLIENT_SECRET"),
 		os.Getenv("GOOGLE_REDIRECT_URL"),
+		pool,
 	)
 
 	if err != nil {
@@ -55,6 +56,11 @@ func main() {
 	http.HandleFunc(
 		"GET /auth/google/callback",
 		googleAuth.GoogleCallbackHandler,
+	)
+
+	http.Handle(
+		"/api/profile",
+		googleAuth.AuthMiddleware(http.HandlerFunc(googleAuth.ProfileHandler)),
 	)
 
 	log.Fatal(http.ListenAndServe(":8080", nil))

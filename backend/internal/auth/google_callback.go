@@ -1,10 +1,14 @@
 package auth
 
 import (
-    "crypto/subtle"
-    "encoding/json"
-    "net/http"
+	"crypto/subtle"
+	"encoding/json"
+	"time"
 
+	//"fmt"
+	"net/http"
+
+	"fiscus/backend/internal/database"
 )
 
 func clearOAuthCookies(w http.ResponseWriter) {
@@ -99,12 +103,47 @@ func (g *GoogleAuth) GoogleCallbackHandler(w http.ResponseWriter, r *http.Reques
         return
     }
 
+    //Now check whether the user exists inside our DB 
+    userId,flag,userErr := database.FindGoogleUser(r.Context(),g.DB,claims.Subject)
+    if userErr != nil {
+        http.Error(w, "Unable to look up Fiscus account", http.StatusInternalServerError)
+        return
+    }
+    //Create a user account if this google account is new
+    if flag==false && userErr==nil{
+        userId,userErr = database.CreateGoogleUser(r.Context(),g.DB,claims.Email,claims.Name,claims.Subject)
+        if userErr!=nil{
+            http.Error(w,"Unable to create account",http.StatusInternalServerError)
+            return
+        }
+    }
+
+    //create session for the user
+    sessionToken,expiresAt,sessionErr := CreateSession(r.Context(),g.DB,userId)
+    if sessionErr!=nil{
+        http.Error(w,"Unable to create session",http.StatusInternalServerError)
+        return
+    }
+
+    //set session cookie
+    http.SetCookie(w, &http.Cookie{
+        Name: "session_cookie",
+        Value: sessionToken,
+        Path: "/",
+        HttpOnly: true,
+        Secure: false,
+        SameSite: http.SameSiteLaxMode,
+        Expires: expiresAt,
+        MaxAge: int(time.Until(expiresAt).Seconds()),
+    })
+
+
     // Temporary: display what Google authenticated.
     w.Header().Set("Content-Type", "application/json")
 
-    _ = json.NewEncoder(w).Encode(map[string]string{
-        "google_sub": claims.Subject,
-        "email":      claims.Email,
-        "name":       claims.Name,
+    _ = json.NewEncoder(w).Encode(map[string]any{
+        "user_id": userId,
+        "email":   claims.Email,
+        "name":    claims.Name,
     })
 }

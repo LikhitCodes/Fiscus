@@ -1,19 +1,21 @@
 package auth
 
-import(
+import (
 	"context"
 	"fmt"
 
-	"golang.org/x/oauth2"
 	"github.com/coreos/go-oidc/v3/oidc"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/oauth2"
 )
 
 type GoogleAuth struct{
 	Config *oauth2.Config
 	Verifier *oidc.IDTokenVerifier
+	DB *pgxpool.Pool
 }
 
-func NewGoogleAuth(ctx context.Context, clientID, clientSecret, redirectURL string) (*GoogleAuth, error){
+func NewGoogleAuth(ctx context.Context, clientID, clientSecret, redirectURL string,pool *pgxpool.Pool) (*GoogleAuth, error){
 	provider, err := oidc.NewProvider(ctx,"https://accounts.google.com")
 	if err!=nil{
 		return nil,fmt.Errorf("Error in initializing google oidc provider : %w",err)
@@ -38,6 +40,7 @@ func NewGoogleAuth(ctx context.Context, clientID, clientSecret, redirectURL stri
 	return &GoogleAuth{
 		Config: config,
 		Verifier: verifier,
+		DB: pool,
 	},nil
 }
 
